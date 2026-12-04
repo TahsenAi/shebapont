@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    match /serviceRequests/{requestId} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'Pending';
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if admin();
+      allow delete: if false;
+    }
+    match /users/{userId} {
+      allow create: if admin() || (signedIn() && userId == request.auth.uid && request.resource.data.uid == request.auth.uid);
+      allow read: if admin() || (signedIn() && userId == request.auth.uid);
+      allow update: if admin() || (signedIn() && userId == request.auth.uid && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid);
+      allow delete: if false;
+    }
+    match /auditLogs/{logId} { allow read, write: if admin(); }
+    match /telegramDeliveries/{deliveryId} { allow read: if admin(); allow write: if false; }
+    match /private/{document=**} { allow read, write: if false; }
+  }
+}
