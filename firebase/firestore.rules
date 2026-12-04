@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    match /serviceRequests/{requestId} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'Pending';
+      allow read: if admin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if admin();
+      allow delete: if false;
+    }
+    match /users/{userId} { allow read, write: if admin() || (signedIn() && userId == request.auth.uid); }
+    match /auditLogs/{logId} { allow read, write: if admin(); }
+  }
+}
